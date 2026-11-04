@@ -223,6 +223,32 @@ def _dropped_live(live: list[dict], want: dict, ignored: dict,
     return out
 
 
+def _already_shown(con, live: list[dict], want: dict) -> dict[str, str]:
+    """Keep off anything the user already sees on a calendar they display.
+
+    25 Oct 2026, the user: do not add games that are already on the official
+    Maryland Athletics calendar they keep shown. A dozen had come in through
+    campus mail (`email:` keys) and sat beside the athletics feed's own copy.
+    The calendars are `calendars.already_shown` in config; the matching is
+    `calsync.covered_elsewhere`. A wanted event is dropped before it is
+    created, and a copy already on the calendar is removed like any other
+    event the review dropped, so a hand-edited one stays.
+    """
+    shown = calsync.covered_elsewhere(con)
+    out: dict[str, str] = {}
+    for key, body in list(want.items()):
+        start = body["start"].get("dateTime") or body["start"].get("date")
+        if cal := shown(body.get("summary"), start):
+            want.pop(key)
+            out[key] = f"already on {cal}"
+    for e in live:
+        k = e.get("syncKey") or ""
+        if k and k not in out and k.startswith(PURGEABLE_PREFIXES):
+            if cal := shown(e.get("summary"), e.get("start")):
+                out[k] = f"already on {cal}"
+    return out
+
+
 # The diff, the adoption rules, the caps and the writing all live in
 # lib/herald/calsync.py now: none of that was ever about this campus, and
 # anything that produces a list of dated things wants exactly the same engine.
@@ -246,6 +272,7 @@ def collect(con) -> dict:
     want, cancelled, ignored, held = desired_events(
         con, lo, hi, {e["syncKey"] for e in live if e["syncKey"]}, hold)
     ignored.update(_dropped_live(live, want, ignored, umd_review.verdicts(con)))
+    ignored.update(_already_shown(con, live, want))
     if not hold:
         print("  campus review has not succeeded in 36h; unreviewed events go on",
               file=sys.stderr)
