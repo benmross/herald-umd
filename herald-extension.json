@@ -1,9 +1,11 @@
 {
   "name": "umd",
-  "description": "UMD campus events on a Google calendar of their own: TerpLink and CS department feeds, calendar.umd.edu, STAMP and Careers, with a model deciding once per event whether it belongs, by your own criteria.",
-  "version": "0.2.0",
+  "description": "UMD campus events on a Google calendar of their own: TerpLink and CS department feeds, calendar.umd.edu, STAMP, Careers and the campus mail you label, with a model deciding once per event whether it belongs, by your own criteria.",
+  "version": "0.3.0",
   "enabled": true,
-  "requires_capabilities": ["google"],
+  "requires_capabilities": [
+    "google"
+  ],
   "setup": [
     {
       "key": "calendars.write.campus_event",
@@ -13,6 +15,15 @@
     {
       "key": "umd.review_criteria",
       "prompt": "Which campus events do you want on that calendar, and which should be left off? Plain sentences, as specific as you like (for example: tech talks, free food, concerts and big parties yes; religious services, recurring club meetings and anything for grad students no)",
+      "required": false
+    },
+    {
+      "key": "umd.event_mail_labels",
+      "prompt": "Gmail labels holding campus mail to read for events (listservs, department newsletters, club mail). Every message under them is read once and its events are judged like the scraped ones",
+      "example": [
+        "Maryland"
+      ],
+      "type": "list",
       "required": false
     },
     {
@@ -44,7 +55,19 @@
       "key": "campus_events",
       "title": "UMD campus events",
       "summary": "Every event the university publishes, judged by your criteria, on a calendar of its own.",
-      "settings": ["calendars.write.campus_event", "umd.contact_email"],
+      "settings": [
+        "calendars.write.campus_event",
+        "umd.contact_email"
+      ],
+      "setup_hint": "herald ext setup umd"
+    },
+    {
+      "key": "mail_events",
+      "title": "Events from campus mail",
+      "summary": "Events announced only by email, read out of the labels you choose and judged with the rest. Scout leaves event mail alone while this is on.",
+      "settings": [
+        "umd.event_mail_labels"
+      ],
       "setup_hint": "herald ext setup umd"
     }
   ]

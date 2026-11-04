@@ -41,9 +41,11 @@ What it does each pass:
      never cancelled, it is simply unwanted, and a calendar of false
      cancellations is worse than none. Only clean scraper-written events
      nobody has edited qualify; see `gwrite.calendar_delete_synced`.
-  7. Scout's `email:` events are never created or updated here, but one
-     the review dropped or called a duplicate is removed. `manual:`
-     schedules are left alone entirely.
+  7. Events the campus review read out of campus mail (`campus_mail/event`,
+     `mail:` keys, since 4 Nov 2026) are listings like the scraped ones and
+     go through steps 1 to 6 the same way. Scout's older `email:` events are
+     never created or updated here, but one the review dropped or called a
+     duplicate is removed. `manual:` schedules are left alone entirely.
 
 `python collectors/campus_calendar.py --dry-run` prints the plan and writes
 nothing; `--audit` adds the full live-versus-desired comparison.
@@ -71,12 +73,14 @@ if _root:
     sys.path.insert(0, str(pathlib.Path(_root) / "lib"))
 
 from herald import calsync, collector, config, db, gwrite  # noqa: E402
+import umd_mail  # noqa: E402
 import umd_review  # noqa: E402
 
 NAME = "campus_calendar"
 REQUIRES = ('google', 'campus_events')
 # Four passes a day. The scrape behind it runs once a day; the extra passes
-# pick up scout's email-derived events and anything the user edits by hand.
+# pick up anything the user edits by hand. The review runs this itself after
+# judging, so mail events do not wait for a pass.
 CADENCE_MINUTES = 360
 
 ACTOR = f"collector:{NAME}"
@@ -91,7 +95,7 @@ COLORS.update(config.get("calendars.campus_events.colors", {}) or {})
 # on the calendar twice). Never `manual:`.
 PURGEABLE_PREFIXES = ("terplink:", "calendar:", "clarice:", "careers:",
                       "umd:", "events:", "stamp:", "athletics:", "arts:",
-                      "umdcal:", "cs:", "email:")
+                      "umdcal:", "cs:", "email:", "mail:")
 
 # Same reasoning as MAX_CANCELS_PER_PASS: a category filter that suddenly
 # wants to remove half the calendar has a bug, not a mandate.
@@ -152,9 +156,10 @@ def desired_events(con, lo: dt.datetime, hi: dt.datetime,
     removed or greyed on the strength of a verdict that does not exist yet.
     """
     rows = con.execute("""
-        SELECT * FROM facts WHERE source='umd_events' AND kind='event'
+        SELECT * FROM facts WHERE ((source='umd_events' AND kind='event')
+                                OR (source=? AND kind=?))
           AND ts >= ? AND ts < ? ORDER BY ts
-    """, (lo.isoformat(), hi.isoformat())).fetchall()
+    """, (umd_mail.SOURCE, umd_mail.EVENT, lo.isoformat(), hi.isoformat())).fetchall()
     verdicts = umd_review.verdicts(con)
     want: dict[str, dict] = {}
     cancelled: set[str] = set()

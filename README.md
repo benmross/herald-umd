@@ -5,7 +5,10 @@ keeps for you.
 
 Once a day it scrapes TerpLink's and the CS department's public ICS feeds,
 calendar.umd.edu's event search, and the STAMP and Careers listing pages, and
-merges listings of the same event. A model then reads each new or changed
+merges listings of the same event. It also reads the campus mail you label
+(listservs, department newsletters, club mail): each message once, in a
+session that must list the events in it or say why there are none, and those
+events join the scraped ones. A model then reads each new or changed
 event once and decides whether it belongs on your calendar, by criteria you
 write in plain sentences, and whether it is a duplicate of something already
 there. Events it keeps go on the calendar; ones that are cancelled at the
@@ -35,6 +38,7 @@ created for it.
 | `calendars.write.campus_event` | the calendar's name, default `UMD Campus Events` |
 | `umd.review_criteria` | what you want kept and dropped, in plain sentences. A `## Campus events calendar review` section in `identity/preferences.md` takes its place if present |
 | `umd.contact_email` | your UMD address, in the scrapers' User-Agent |
+| `umd.event_mail_labels` | optional: Gmail labels whose mail is read for events. Needs `capabilities.mail_events` on; while it is, scout leaves event mail alone |
 | `calendars.campus_events.window_days` | how far ahead, default 365 |
 | `calendars.campus_events.review_model` | the model that judges events |
 | `umd.extra_sources` | optional: paths to extra source modules, each with `collect(cfg, start, end, known_keys)` |
