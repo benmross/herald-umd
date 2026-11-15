@@ -75,7 +75,7 @@ class Reading(unittest.TestCase):
         orig_think = cr.think.think
         cr.think.think = lambda *a, **k: result
         try:
-            return cr.read_mail(con, messages, None)
+            return cr.read_mail(con, messages, None, now=NOW)
         finally:
             cr.think.think = orig_think
 

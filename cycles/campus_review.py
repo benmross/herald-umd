@@ -218,9 +218,11 @@ def _mail_text(m: dict) -> str:
     return f"Subject: {m['subject']}\nFrom: {m['from']}\nDate: {m['ts']}\n\n{body}"
 
 
-def read_mail(con, messages: list[dict], model: str | None) -> tuple[int, int]:
+def read_mail(con, messages: list[dict], model: str | None,
+              now: dt.datetime | None = None) -> tuple[int, int]:
     """One session over a batch of messages. Returns (messages read, events stored)."""
-    today = dt.datetime.now(config.tz()).date().isoformat()
+    now = now or dt.datetime.now(config.tz())
+    today = now.date().isoformat()
     known = umd_mail.known(con, today)
     k_ids = {f"K{i}": k for i, k in enumerate(known)}
     m_ids = {f"M{i}": m for i, m in enumerate(messages)}
@@ -234,7 +236,7 @@ def read_mail(con, messages: list[dict], model: str | None) -> tuple[int, int]:
                          cwd=config.ROOT, json_schema=MAIL_SCHEMA, timeout=1500)
     if not result.ok:
         raise RuntimeError(result.error or "mail session failed")
-    now = dt.datetime.now(config.tz()).isoformat(timespec="seconds")
+    read_at = now.isoformat(timespec="seconds")
     read = stored = 0
     for entry in (result.json() or {}).get("messages") or []:
         m = m_ids.get(entry.get("id"))
@@ -264,7 +266,7 @@ def read_mail(con, messages: list[dict], model: str | None) -> tuple[int, int]:
                     title=m["subject"][:200],
                     data={"events": keys, "reason": "" if keys else
                           str(entry.get("none_reason") or "")[:200],
-                          "model": result.model or model, "read_at": now})
+                          "model": result.model or model, "read_at": read_at})
         read += 1
         stored += len(keys)
     con.commit()
