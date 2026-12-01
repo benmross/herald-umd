@@ -95,7 +95,10 @@ COLORS.update(config.get("calendars.campus_events.colors", {}) or {})
 # on the calendar twice). Never `manual:`.
 PURGEABLE_PREFIXES = ("terplink:", "calendar:", "clarice:", "careers:",
                       "umd:", "events:", "stamp:", "athletics:", "arts:",
-                      "umdcal:", "cs:", "email:", "mail:")
+                      "umdcal:", "cs:", "email:", "mail:",
+                      "spp:", "engineering:", "bsos:", "smith:", "education:",
+                      "info:", "arhu:", "agnr:", "architecture:", "publichealth:",
+                      "research:", "recwell:", "journalism:", "cmns:", "honors:", "libraries:", "makerspace:")
 
 # Same reasoning as MAX_CANCELS_PER_PASS: a category filter that suddenly
 # wants to remove half the calendar has a bug, not a mandate.

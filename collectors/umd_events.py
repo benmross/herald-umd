@@ -67,7 +67,12 @@ def collect(con) -> dict:
     cfg = scrape.default_config()
     cfg["window_days"] = int(config.get("calendars.campus_events.window_days", 365) or 365)
     for key, value in (config.get("umd.sources") or {}).items():
-        cfg[key] = value
+        # A configured feed collection predating new defaults must not hide
+        # newly supported sources. Individual existing entries still win.
+        if isinstance(value, dict) and isinstance(cfg.get(key), dict):
+            cfg[key] = {**cfg[key], **value}
+        else:
+            cfg[key] = value
     known = [r[0] for r in con.execute(
         "SELECT external_id FROM facts WHERE source=? AND kind='event'", (NAME,))]
     payload = scrape.run(cfg, known=known,
@@ -113,6 +118,13 @@ def collect(con) -> dict:
         counts["sources tripped"] = len(tripped)
         print(f"  circuit breaker open on: {', '.join(map(str, tripped))}",
               file=sys.stderr)
+    incomplete = payload.get("incomplete_sources") or []
+    if incomplete:
+        counts["_sync"] = {"complete": False, "pending": len(incomplete),
+                           "reason": "; ".join(f"{s['source']}: {s['error']}" for s in incomplete),
+                           "coverage": payload.get("window", {})}
+    else:
+        counts["_sync"] = {"complete": True, "coverage": payload.get("window", {})}
     return counts
 
 

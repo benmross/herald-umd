@@ -22,7 +22,7 @@ import re
 from zoneinfo import ZoneInfo
 
 from umd_scrape.common import source_rank, tripped_sources
-from umd_scrape.sources import ics_source, umdcal_graphql, umd_component
+from umd_scrape.sources import ics_source, umdcal_graphql, umd_component, school_sites
 
 log = logging.getLogger("umd-sync.collect")
 ET = ZoneInfo("America/New_York")
@@ -153,6 +153,8 @@ def run(cfg, days=None, known=(), extra_sources=()):
     exclusions += ics_x
     candidates += umdcal_graphql.collect(cfg, start, end, known)
     candidates += umd_component.collect(cfg, start, end, known)
+    school_events, source_errors = school_sites.collect(cfg, start, end, known)
+    candidates += school_events
     for path in extra_sources or ():
         try:
             candidates += _load_extra(pathlib.Path(path).expanduser()).collect(cfg, start, end, known)
@@ -172,6 +174,7 @@ def run(cfg, days=None, known=(), extra_sources=()):
         "generated": dt.datetime.now(ET).isoformat(),
         "window": {"start": start.isoformat(), "end": end.isoformat()},
         "counts": by_source,
+        "incomplete_sources": source_errors,
         "athletics_suppressed": suppressed,
         "breaker_tripped": tripped_sources(),
         "candidates": sorted(candidates, key=lambda x: x["start"]),

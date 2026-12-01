@@ -15,9 +15,81 @@
       "url": "http://umterps.com/api/v2/Calendar/subscribe?type=ics&downloadFile=false",
       "role": "exclude",
       "note": "Used only to suppress games already on the athletics calendar's own subscription."
+    },
+    "cmns": {
+      "url": "https://calendar.google.com/calendar/ical/cmns-calendar%40umd.edu/public/basic.ics",
+      "role": "include",
+      "host": "College of Computer, Mathematical, and Natural Sciences"
+    },
+    "honors": {
+      "url": "https://honors.umd.edu/?post_type=tribe_events&ical=1&eventDisplay=list",
+      "role": "include",
+      "host": "Honors College"
+    },
+    "libraries": {
+      "url": "https://umd.libcal.com/ical_subscribe.php?src=p&cid=18601",
+      "role": "include",
+      "host": "University Libraries"
+    },
+    "makerspace": {
+      "url": "https://umd.libcal.com/ical_subscribe.php?src=p&cid=23381",
+      "role": "include",
+      "host": "University Libraries Makerspace"
     }
   },
   "umd_calendar": {
     "search_url": "https://calendar.umd.edu/search?start={start}&end={end}"
+  },
+  "school_sites": {
+    "spp": {
+      "url": "https://spp.umd.edu/events",
+      "kind": "html",
+      "host": "School of Public Policy"
+    },
+    "engineering": {
+      "url": "https://eng.umd.edu/events",
+      "kind": "html",
+      "host": "A. James Clark School of Engineering"
+    },
+    "bsos": {
+      "url": "https://bsos.umd.edu/events",
+      "kind": "html",
+      "host": "College of Behavioral and Social Sciences"
+    },
+    "smith": {
+      "url": "https://www.rhsmith.umd.edu/events",
+      "kind": "html",
+      "host": "Robert H. Smith School of Business"
+    },
+    "education": {
+      "url": "https://education.umd.edu/news/events",
+      "kind": "html",
+      "host": "College of Education"
+    },
+    "info": {
+      "url": "https://info.umd.edu/events/",
+      "kind": "html",
+      "host": "College of Information"
+    },
+    "arhu": {
+      "url": "https://arhu.umd.edu/api/events/all",
+      "kind": "api",
+      "host": "College of Arts and Humanities"
+    },
+    "agnr": {
+      "url": "https://agnr.umd.edu/api/idfive_calendar/events",
+      "kind": "api",
+      "host": "College of Agriculture and Natural Resources"
+    },
+    "research": {
+      "url": "https://research.umd.edu/grand-challenges-grants/events",
+      "kind": "prose",
+      "host": "Division of Research"
+    },
+    "recwell": {
+      "url": "https://recwell.umd.edu/programs-activities/intramural-sports/intramural-sports-calendar",
+      "kind": "prose",
+      "host": "University Recreation and Wellness"
+    }
   }
 }

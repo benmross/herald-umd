@@ -31,6 +31,12 @@ ET = ZoneInfo("America/New_York")
 MAX_DETAIL_FETCHES = 4          # politeness cap, per source, per run
 
 SITES = {
+    "architecture": {"url": "https://arch.umd.edu/about/news-and-events/event-calendar",
+                     "base": "https://arch.umd.edu/", "prefix": "architecture"},
+    "publichealth": {"url": "https://sph.umd.edu/events",
+                     "base": "https://sph.umd.edu/", "prefix": "publichealth"},
+    "journalism": {"url": "https://merrill.umd.edu/events",
+                   "base": "https://merrill.umd.edu/", "prefix": "journalism"},
     "stamp":   {"url": "https://stamp.umd.edu/upcoming_events",
                 "base": "https://stamp.umd.edu/", "prefix": "stamp"},
     "careers": {"url": "https://careers.umd.edu/events/event-calendar",
@@ -150,7 +156,28 @@ def _parse_list(html, spec):
         except ValueError:
             continue
 
-        location, needs_review = loc_slot, False
+        location, needs_review, end_estimated = loc_slot, False, False
+        time_el = block.select_one(".umd-event-time__text")
+        if not time_el and spec['prefix'] in {'architecture', 'publichealth', 'journalism'}:
+            # Some current themes put the actual clock in the summary, beside
+            # a machine-date noon placeholder. Only an explicit meridiem range
+            # is evidence; never parse a room number or date as a clock.
+            summary = _slot(block, "text")
+            for match in _RANGE.finditer(summary):
+                if re.search(r'[ap]\.?m', match.group(), re.I):
+                    time_el = BeautifulSoup('<span></span>', 'lxml').span
+                    time_el.string = match.group()
+                    break
+        if time_el:
+            published_time = clean_text(time_el.get_text(" ", strip=True))
+            if not re.search(r"Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday", published_time, re.I):
+                parsed = parse_time_range(published_time, sdt.date())
+                if parsed:
+                    sdt, edt = parsed
+                    end_estimated = _RANGE.search(published_time) is None
+            else:
+                # Opening hours are not a continuous event's start/end clocks.
+                needs_review = True
         if _TIME_SLOT.match(loc_slot):
             # the slot holds the real time; the ISO stamp is a placeholder
             location = ""
@@ -166,7 +193,7 @@ def _parse_list(html, spec):
         # placeholder, not a time. careers.umd.edu does this for most of its
         # listings, and unflagged it kept the Law School Fair at 12:00 beside
         # TerpLink's real 11:00 as a second event (18 Oct 2026).
-        estimated = []
+        estimated = ["end"] if end_estimated else []
         if (needs_review or (sdt == edt and sdt.time() == dt.time(12, 0))):
             estimated = ["start", "end"]
 
@@ -247,8 +274,11 @@ def collect_site(name, spec, window_start, window_end, known_keys=()):
 
         out.append(make_candidate(
             key=r["key"], title=r["title"],
-            start=r["start"].isoformat(), end=r["end"].isoformat(),
-            all_day=r["all_day"], location=location,
+            start=(r["start"].date().isoformat() if "start" in r["estimated"]
+                   else r["start"].isoformat()),
+            end=((r["end"].date() + dt.timedelta(days=1)).isoformat() if "start" in r["estimated"]
+                 else r["end"].isoformat()),
+            all_day=r["all_day"] or "start" in r["estimated"], location=location,
             description=desc, url=r["url"], source=name,
             estimated=r["estimated"],
         ))
