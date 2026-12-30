@@ -91,3 +91,5 @@ a source after three failures in a row. Its state lives in
 The Clarice's site asks scrapers not to crawl it, and this repository does
 not include a scraper for it. Use `umd.extra_sources` only for sources you
 have permission to read.
+
+MIT licensed, see [`LICENSE`](LICENSE).
